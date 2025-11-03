@@ -1,49 +1,66 @@
-import seed from "@/lib/seed";
-import { databases, appwriteConfig } from "@/lib/appwrite";
-import React from "react";
-import { Button, Text, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import {FlatList, Text, View} from 'react-native'
+import {SafeAreaView} from "react-native-safe-area-context";
+import useAppwrite from "@/lib/useAppwrite";
+import {getCategories, getMenu} from "@/lib/appwrite";
+import {useLocalSearchParams} from "expo-router";
+import {useEffect} from "react";
+import CartButton from "@/components/CartButton";
+import cn from "clsx";
+import MenuCard from "@/components/MenuCard";
+import {MenuItem} from "@/type";
+
+import Filter from "@/components/Filter";
+import SearchBar from "@/components/SearchBar";
 
 const Search = () => {
-  const testConnection = async () => {
-    try {
-      console.log("🔍 Testing Appwrite connection...");
-      console.log("Database ID:", appwriteConfig.databaseId);
-      console.log("Categories Collection:", appwriteConfig.categoriesCollectionId);
-      
-      const result = await databases.listDocuments(
-        appwriteConfig.databaseId,
-        appwriteConfig.categoriesCollectionId
-      );
-      console.log("✅ Connection successful! Documents:", result.documents.length);
-    } catch (err: any) {
-      console.log("❌ Connection failed!", err);
-      console.log("Error details:", JSON.stringify(err, null, 2));
-    }
-  };
+    const { category, query } = useLocalSearchParams<{query: string; category: string}>()
 
-  return (
-    <SafeAreaView>
-      <Text>Search</Text>
+    const { data, refetch, loading } = useAppwrite({ fn: getMenu, params: { category,  query,  limit: 6, } });
+    const { data: categories } = useAppwrite({ fn: getCategories });
 
-      <View style={{ gap: 10, padding: 10 }}>
-        <Button
-          title="Test Connection"
-          onPress={testConnection}
-        />
-        
-        <Button
-          title="Seed"
-          onPress={() =>
-            seed().catch((err: any) => {
-              console.log("❌ Failed to seed!", err);
-              console.log("Error details:", JSON.stringify(err, null, 2));
-            })
-          }
-        />
-      </View>
-    </SafeAreaView>
-  );
-};
+    useEffect(() => {
+        refetch({ category, query, limit: 6})
+    }, [category, query]);
 
-export default Search;
+    return (
+        <SafeAreaView className="bg-white h-full">
+            <FlatList
+                data={data}
+                renderItem={({ item, index }) => {
+                    const isFirstRightColItem = index % 2 === 0;
+
+                    return (
+                        <View className={cn("flex-1 max-w-[48%]", !isFirstRightColItem ? 'mt-10': 'mt-0')}>
+                            <MenuCard item={item as MenuItem} />
+                        </View>
+                    )
+                }}
+                keyExtractor={item => item.$id}
+                numColumns={2}
+                columnWrapperClassName="gap-7"
+                contentContainerClassName="gap-7 px-5 pb-32"
+                ListHeaderComponent={() => (
+                    <View className="my-5 gap-5">
+                        <View className="flex-between flex-row w-full">
+                            <View className="flex-start">
+                                <Text className="small-bold uppercase text-primary">Search</Text>
+                                <View className="flex-start flex-row gap-x-1 mt-0.5">
+                                    <Text className="paragraph-semibold text-dark-100">Find your favorite food</Text>
+                                </View>
+                            </View>
+
+                            <CartButton />
+                        </View>
+
+                        <SearchBar />
+
+                        <Filter categories={categories!} />
+                    </View>
+                )}
+                ListEmptyComponent={() => !loading && <Text>No results</Text>}
+            />
+        </SafeAreaView>
+    )
+}
+
+export default Search

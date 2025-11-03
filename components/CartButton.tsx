@@ -5,9 +5,9 @@ import {useCartStore} from "@/store/cart.store";
 import {router} from "expo-router";
 
 const CartButton = () => {
-    // const { getTotalItems } = useCartStore();
-    // const totalItems = getTotalItems();
-    const totalItems = 10
+    const { getTotalItems } = useCartStore();
+    const totalItems = getTotalItems();
+    // const totalItems = 10
 
     return (
         <TouchableOpacity className="cart-btn" onPress={()=> router.push('/cart')}>
